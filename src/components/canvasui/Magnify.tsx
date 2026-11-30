@@ -286,7 +286,19 @@ void main () {
   outColor = vec4(pow(max(base, 0.0), vec3(1.0 / 2.2)) * alpha, alpha);
 }`;
 
+/**
+ * Native html-in-canvas rendering is disabled. Chrome 158 started exposing
+ * `drawElementImage` / `requestPaint` by default, which flipped every Chrome
+ * visitor onto the native path: the whole page was moved inside a
+ * `<canvas layoutsubtree>` that ended up 0px tall, so the site rendered as a
+ * black screen after the loader. Keep the plain-DOM fallback (which is what
+ * every visitor saw before) until the native path is reworked and tested
+ * against the shipped API.
+ */
+export const HTML_IN_CANVAS_ENABLED = false;
+
 export function supportsHtmlInCanvas(): boolean {
+  if (!HTML_IN_CANVAS_ENABLED) return false;
   if (typeof document === "undefined") return false;
   const probe = document.createElement("canvas") as PaintableCanvas;
   const ctx = probe.getContext("2d") as ElementImageContext | null;
@@ -316,6 +328,7 @@ export function createMagnify(
   const sourceCtx = source.getContext("2d") as ElementImageContext | null;
   const paintable = source as PaintableCanvas;
   const htmlInCanvas = Boolean(
+    HTML_IN_CANVAS_ENABLED &&
     sourceCtx &&
     typeof sourceCtx.drawElementImage === "function" &&
     typeof paintable.requestPaint === "function",
